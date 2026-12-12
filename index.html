@@ -695,13 +695,13 @@ function modalHtml(){
   const md=S.modal;if(!md)return '';
   if(md.type==='cancel'){
     const b=S.bookings.find(x=>x.id===md.id);const c=cls(b.cid);const late=lateInfo(b);
-    return `<div class="scrim" data-act="closemodal"><div class="sheet" role="dialog" aria-modal="true" aria-label="예약 취소" onclick="event.stopPropagation()"><h3>예약을 취소할까요?</h3>
+    return `<div class="scrim" data-act="closemodal"><div class="sheet" role="dialog" aria-modal="true" aria-label="예약 취소"><h3>예약을 취소할까요?</h3>
       <p style="margin:0">${esc(c.name)} · ${fmt(c.start)}</p>
       <p class="${late?'banner':'banner info'}" style="margin:10px 0 0">${late?`수업 ${S.settings.late_cancel_hours}시간 이내라 벌점 ${S.settings.late_cancel_points}점이 부과돼요.`:'지금 취소하면 벌점이 없어요.'}</p>
       <div class="actions"><button class="btn" data-act="closemodal">닫기</button><button class="btn ${late?'danger':'primary'}" data-act="docancel" data-id="${b.id}">예약 취소하기</button></div></div></div>`;
   }
   if(md.type==='addclass'){
-    return `<div class="scrim" data-act="closemodal"><div class="sheet" role="dialog" aria-modal="true" aria-label="수업 등록" onclick="event.stopPropagation()"><h3>수업 등록</h3>
+    return `<div class="scrim" data-act="closemodal"><div class="sheet" role="dialog" aria-modal="true" aria-label="수업 등록"><h3>수업 등록</h3>
       <div class="field"><label for="ac_name">수업 이름</label><input id="ac_name" value="모닝 요가"></div>
       <div class="field"><label for="ac_coach">코치</label><input id="ac_coach" value="가상코치A"></div>
       <div class="two"><div class="field"><label for="ac_time">일시</label><input id="ac_time" type="datetime-local" value="2026-12-19T19:00"></div>
@@ -734,6 +734,7 @@ function done(r){if(r&&r.msg)toast(r.msg,r.ok,r.ms);render();}
 document.addEventListener('click',e=>{
   const el=e.target.closest('[data-act]');if(!el||el.disabled)return;
   const a=el.dataset.act,id=el.dataset.id,v=el.dataset.v;
+  if(a==='closemodal'&&el.classList.contains('scrim')&&e.target!==el)return; // 확인창 안쪽 빈 곳 클릭은 닫지 않음
   switch(a){
     case 'role':S.role=v;render();break;
     case 'tab':S.tab[S.role]=v;render();break;
