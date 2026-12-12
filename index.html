@@ -1,0 +1,780 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>자리났어요</title>
+<meta name="claude:search" content="운동센터 수업 예약과 대기 신청을 체험하는 모바일 웹앱입니다. 취소가 나면 대기 1순위 회원에게 알림톡 형태의 채팅으로 자리를 제안하고, 시간이 지나면 다음 순위로 넘어갑니다. 회원 화면과 관리자 화면을 오가며 예약, 취소, 벌점, 규칙 설정을 눌러 볼 수 있고, 카카오톡 채팅 느낌의 스카이블루 디자인입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+<style>
+/* 팔레트: 스카이블루 단일 테마. 레이아웃: 휴대폰 폭 한 단(최대 480px), 위 헤더 + 가운데 스크롤 + 아래 탭바 */
+:root{
+  --sky:#3DB4F5;
+  --sky-deep:#0E78BE;
+  --sky-soft:#E3F3FD;
+  --chat:#BCDFF5;
+  --on-sky:#06283D;
+  --ink:#1B2833;
+  --sub:#5F7080;
+  --line:#DAE5EE;
+  --bg:#EDF4F9;
+  --card:#FFFFFF;
+  --good:#12713F;--good-bg:#E1F5EA;
+  --warn:#8A5A00;--warn-bg:#FFF1D0;--warn-dot:#F2A81D;
+  --bad:#A32126;--bad-bg:#FDE6E6;--bad-solid:#D8393F;
+  --font:'Noto Sans KR',-apple-system,'Apple SD Gothic Neo','Malgun Gothic',sans-serif;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:#DCE8F1;color:var(--ink);font-family:var(--font);font-size:15px;line-height:1.5;-webkit-text-size-adjust:100%}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--sky-deep);outline-offset:2px}
+#app{height:100%;max-width:480px;margin:0 auto;display:flex;flex-direction:column;background:var(--bg);position:relative;box-shadow:0 0 0 1px var(--line)}
+
+/* 헤더 */
+.top{background:var(--sky);color:var(--on-sky);padding:10px 16px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none}
+.brand{display:flex;align-items:center;gap:8px;font-weight:900;font-size:19px;letter-spacing:-.02em}
+.brand svg{width:28px;height:28px;flex:none}
+.seg{display:flex;background:rgba(255,255,255,.55);border-radius:999px;padding:3px}
+.seg button{border:0;background:transparent;border-radius:999px;padding:5px 14px;font-weight:700;font-size:14px;color:var(--on-sky)}
+.seg button[aria-pressed="true"]{background:#fff;box-shadow:0 1px 2px rgba(6,40,61,.2)}
+.sub{background:#fff;border-bottom:1px solid var(--line);padding:8px 16px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;flex:none;font-size:13px;color:var(--sub)}
+.sub label{display:flex;align-items:center;gap:6px}
+.sub select{border:1px solid var(--line);border-radius:10px;padding:5px 8px;background:#fff;max-width:190px;font-size:14px;color:var(--ink)}
+.clock{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.clock b{color:var(--ink);font-variant-numeric:tabular-nums}
+.mini{border:1px solid var(--line);background:#fff;border-radius:999px;padding:3px 10px;font-size:12px;font-weight:700;color:var(--sky-deep)}
+.mini.plain{color:var(--sub);font-weight:500}
+
+/* 본문 */
+main{flex:1;min-height:0;overflow-y:auto;padding:14px 16px 28px;display:flex;flex-direction:column;gap:10px;overscroll-behavior:contain}
+main.chatmain{background:var(--chat);padding:14px 12px 20px}
+h2{font-size:17px;margin:6px 0 0;font-weight:900;letter-spacing:-.01em}
+h2 small{font-weight:500;color:var(--sub);font-size:13px;margin-left:6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px}
+.note{font-size:13px;color:var(--sub)}
+.banner{background:var(--bad-bg);color:var(--bad);border-radius:14px;padding:10px 14px;font-weight:700;font-size:14px}
+.banner.info{background:var(--sky-soft);color:var(--sky-deep)}
+.row{display:flex;align-items:center;gap:10px}
+.between{justify-content:space-between}
+.grow{flex:1;min-width:0}
+.wrap{flex-wrap:wrap}
+
+/* 수업 카드 */
+.cls{display:grid;grid-template-columns:58px 1fr;gap:12px}
+.when{text-align:center;background:var(--sky-soft);border-radius:12px;padding:8px 0;align-self:start;color:var(--sky-deep)}
+.when span{display:block;font-size:12px;font-weight:500}
+.when b{display:block;font-size:17px;font-variant-numeric:tabular-nums;line-height:1.2}
+.cls h3{margin:0;font-size:16px;font-weight:700}
+.cls .meta{font-size:13px;color:var(--sub)}
+.seats{display:inline-flex;gap:3px;vertical-align:middle}
+.seat{width:14px;height:9px;border-radius:3px;border:1.5px solid var(--sky)}
+.seat.on{background:var(--sky)}
+.seat.hold{background:var(--warn-dot);border-color:var(--warn-dot)}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.chip{display:inline-block;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:700;background:#EAEFF3;color:#4A5966;white-space:nowrap}
+.chip.sky{background:var(--sky-soft);color:var(--sky-deep)}
+.chip.good{background:var(--good-bg);color:var(--good)}
+.chip.warn{background:var(--warn-bg);color:var(--warn)}
+.chip.bad{background:var(--bad-bg);color:var(--bad)}
+
+/* 버튼 */
+.btn{border:1px solid var(--line);background:#fff;border-radius:12px;padding:8px 14px;font-weight:700;font-size:14px;color:var(--ink);min-height:40px}
+.btn.primary{background:var(--sky);border-color:var(--sky);color:var(--on-sky)}
+.btn.danger{color:var(--bad);border-color:#F2C4C6}
+.btn.sm{padding:4px 10px;font-size:13px;min-height:32px;border-radius:10px}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.btn.block{width:100%}
+
+/* 벌점 게이지 */
+.pips{display:flex;gap:5px;margin:8px 0 4px}
+.pip{flex:1;height:10px;border-radius:5px;background:#E6EDF3}
+.pip.on{background:var(--sky)}
+.pip.max{background:var(--bad-solid)}
+
+/* 달력 */
+.cal{padding:12px}
+.calhead{display:flex;align-items:center;justify-content:space-between;margin-bottom:6px}
+.calhead b{font-size:16px;font-weight:900}
+.calnav{border:1px solid var(--line);background:#fff;border-radius:10px;width:36px;height:36px;font-size:18px;font-weight:700;color:var(--sky-deep);line-height:1}
+.calgrid{display:grid;grid-template-columns:repeat(7,1fr);gap:2px}
+.cw{text-align:center;font-size:12px;font-weight:700;color:var(--sub);padding:2px 0}
+.cw:first-child{color:var(--bad)}
+.cd{border:0;background:transparent;border-radius:12px;min-height:46px;padding:4px 0 3px;display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:3px;font-size:14px;font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums}
+.cd.empty{pointer-events:none}
+.cd.past{color:#9AA8B4}
+.cd.today span{background:var(--sky);color:var(--on-sky);font-weight:900}
+.cd span{width:26px;height:26px;border-radius:50%;display:grid;place-items:center}
+.cd[aria-pressed="true"]{background:var(--sky-soft);box-shadow:inset 0 0 0 2px var(--sky)}
+.ics{display:flex;gap:2px;height:12px;align-items:center}
+.ico{width:12px;height:12px;flex:none;display:block}
+.ico.more{font-size:10px;line-height:12px;color:var(--sub);width:auto;font-weight:700}
+.legend{display:flex;gap:4px 12px;flex-wrap:wrap;align-items:center;margin-top:8px;font-size:12px;color:var(--sub)}
+.legend span{display:inline-flex;align-items:center;gap:4px}
+.selbar{display:flex;align-items:center;justify-content:space-between;gap:8px}
+
+/* 명단 */
+.list{display:flex;flex-direction:column}
+.li{display:flex;align-items:center;gap:8px;padding:8px 0;border-top:1px solid var(--line);font-size:14px}
+.li:first-child{border-top:0}
+.sec{font-size:12px;font-weight:700;color:var(--sub);margin:10px 0 2px}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:14px;padding:8px 6px;text-align:center}
+.tile b{display:block;font-size:22px;font-weight:900;font-variant-numeric:tabular-nums;color:var(--sky-deep);line-height:1.2}
+.tile span{font-size:12px;color:var(--sub)}
+.tile.alert b{color:var(--bad)}
+.filters{display:flex;gap:6px;flex-wrap:wrap}
+.filters button{border:1px solid var(--line);background:#fff;border-radius:999px;padding:4px 12px;font-size:13px;font-weight:700;color:var(--sub)}
+.filters button[aria-pressed="true"]{background:var(--sky);border-color:var(--sky);color:var(--on-sky)}
+
+/* 폼 */
+.field{display:flex;flex-direction:column;gap:4px;margin-bottom:10px}
+.field label{font-size:13px;font-weight:700;color:var(--sub)}
+.field input{border:1px solid var(--line);border-radius:12px;padding:9px 12px;background:#fff;width:100%;min-height:42px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+
+/* 채팅 */
+.day{align-self:center;background:rgba(255,255,255,.65);color:#35566C;border-radius:999px;font-size:12px;padding:2px 12px;margin:4px 0}
+.msg{display:flex;gap:8px;align-items:flex-start}
+.av{width:40px;height:40px;border-radius:15px;background:var(--sky);color:var(--on-sky);font-weight:900;display:grid;place-items:center;flex:none;font-size:15px}
+.mb{min-width:0;max-width:calc(100% - 50px)}
+.who2{font-size:12px;color:#35566C;margin-bottom:3px}
+.bub{background:#fff;border-radius:4px 16px 16px 16px;overflow:hidden;box-shadow:0 1px 1px rgba(6,40,61,.12);max-width:300px}
+.bub .tag{background:var(--sky-soft);color:var(--sky-deep);font-size:12px;font-weight:700;padding:5px 14px}
+.bub .tag.sms{background:#ECEFF2;color:#4A5966}
+.bub .in{padding:10px 14px 12px}
+.bub h4{margin:0 0 4px;font-size:15px;font-weight:900}
+.bub p{margin:0;white-space:pre-line;font-size:14px;word-break:keep-all}
+.bub .left{margin-top:8px;font-size:12px;color:var(--warn);font-weight:700}
+.bub .done{margin-top:8px;font-size:13px;color:var(--sub);background:#F2F5F8;border-radius:8px;padding:6px 10px;text-align:center}
+.bub .btns{display:flex;flex-direction:column;gap:6px;padding:0 14px 14px}
+.bub .btns .btn{width:100%;text-align:center;border-radius:8px}
+.time{font-size:11px;color:#35566C;margin-top:3px;font-variant-numeric:tabular-nums}
+.empty{text-align:center;color:var(--sub);padding:28px 0;font-size:14px}
+
+/* 탭바 */
+.tabbar{display:flex;background:#fff;border-top:1px solid var(--line);flex:none;padding-bottom:env(safe-area-inset-bottom)}
+.tabbar button{flex:1;border:0;background:transparent;padding:8px 2px 7px;display:flex;flex-direction:column;align-items:center;gap:1px;font-size:12px;font-weight:700;color:var(--sub);position:relative}
+.tabbar svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tabbar button[aria-selected="true"]{color:var(--sky-deep)}
+.badge{position:absolute;top:3px;left:calc(50% + 6px);background:var(--bad-solid);color:#fff;border-radius:999px;font-size:11px;min-width:18px;height:18px;padding:0 5px;display:grid;place-items:center}
+
+/* 모달 + 토스트 */
+.scrim{position:absolute;inset:0;background:rgba(6,40,61,.45);display:flex;align-items:flex-end;z-index:20}
+.sheet{background:#fff;width:100%;border-radius:20px 20px 0 0;padding:20px 16px calc(20px + env(safe-area-inset-bottom));max-height:90%;overflow-y:auto}
+.sheet h3{margin:0 0 6px;font-size:18px}
+.sheet .actions{margin-top:14px}
+.sheet .actions .btn{flex:1}
+#toast{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);background:var(--on-sky);color:#fff;border-radius:14px;padding:10px 16px;font-size:14px;max-width:min(440px,calc(100vw - 32px));z-index:50;opacity:0;pointer-events:none;transition:opacity .2s;text-align:center}
+#toast.show{opacity:1}
+#toast.bad{background:var(--bad-solid)}
+@media (prefers-reduced-motion:reduce){#toast{transition:none}}
+@media (max-width:380px){.tiles{grid-template-columns:repeat(2,1fr)}}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+<script>
+/* ===== 유틸 ===== */
+const pad=n=>String(n).padStart(2,'0');
+const T=(m,d,h,mi)=>Date.UTC(2026,m-1,d,h,mi);
+const P=s=>{const r=s.match(/(\d+)-(\d+) (\d+):(\d+)/);return T(+r[1],+r[2],+r[3],+r[4]);};
+const fmt=ms=>{const d=new Date(ms);return `${d.getUTCMonth()+1}/${d.getUTCDate()} ${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;};
+const fmtHM=ms=>{const d=new Date(ms);return `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;};
+const fmtD=ms=>{const d=new Date(ms);return `${d.getUTCMonth()+1}월 ${d.getUTCDate()}일`;};
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* ===== 가상 데이터(업로드한 CSV 기준) ===== */
+const KC={
+  a:['필라테스 리포머','가상코치B','11/26 19:00'],b:['크로스핏 WOD','가상코치C','11/28 20:30'],
+  c:['필라테스 리포머','가상코치B','12/01 19:00'],d:['크로스핏 WOD','가상코치C','12/05 20:30'],
+  e:['필라테스 리포머','가상코치B','12/10 19:00'],f:['주말 필라테스','가상코치B','12/13 10:00'],
+  g:['모닝 요가','가상코치A','12/14 07:00'],h:['필라테스 리포머','가상코치B','12/18 19:00'],
+  i:['야간 스피닝','가상코치D','12/12 21:00'],j:['크로스핏 WOD','가상코치C','12/11 20:30'],
+  k:['주말 스피닝','가상코치D','12/20 10:00'],l:['필라테스 리포머','가상코치B','12/15 19:00']
+};
+const NOTE_ROWS=[
+['m',6,'SEAT_OFFER','a','sent','11-25 17:00'],['m',8,'SEAT_OFFER','b','sent','11-28 18:10'],
+['m',3,'BOOKING_BLOCKED',null,'sent','12-01 17:20'],['a',3,'ADMIN_MEMBER_BLOCKED',null,'sent','12-01 17:20'],
+['a',0,'ADMIN_SEAT_OPEN','c','sent','12-01 17:20',{seats:1,reason:'no_waitlist'}],
+['m',1,'SEAT_OFFER','d','sent','12-04 17:30'],['m',1,'OFFER_EXPIRED','d','sent','12-04 18:00'],
+['m',12,'SEAT_OFFER','d','sent','12-04 18:00'],['m',15,'SEAT_OFFER','e','sent','12-10 13:00'],
+['m',13,'SEAT_OFFER','e','sent','12-10 13:12'],['m',6,'WAITLIST_JOINED','f','sent','12-11 02:00',{position:1}],
+['m',17,'BOOKING_CONFIRMED','g','sent','12-11 02:00'],['m',9,'WAITLIST_JOINED','f','sent','12-11 05:00',{position:2}],
+['m',13,'BOOKING_CONFIRMED','g','sent','12-11 07:00'],['m',10,'SEAT_OFFER','h','sent','12-11 09:00'],
+['m',4,'SEAT_OFFER','h','sent','12-11 09:20'],['m',4,'BOOKING_CONFIRMED','h','sent','12-11 09:41'],
+['m',14,'WAITLIST_JOINED','f','failed','12-11 14:00',{position:3}],['m',16,'WAITLIST_JOINED','f','failed','12-11 16:00',{position:4}],
+['m',20,'BOOKING_CONFIRMED','h','sent','12-11 17:00'],['m',4,'BOOKING_CONFIRMED','i','sent','12-11 18:00'],
+['m',11,'BOOKING_CONFIRMED','h','sent','12-11 18:00'],['m',10,'WAITLIST_JOINED','h','sent','12-11 18:00',{position:1}],
+['m',13,'WAITLIST_JOINED','h','sent','12-11 18:00',{position:1}],['m',7,'BOOKING_BLOCKED',null,'sent','12-11 18:30'],
+['a',7,'ADMIN_MEMBER_BLOCKED',null,'sent','12-11 18:30'],
+['a',0,'ADMIN_SEAT_OPEN','j','sent','12-11 18:30',{seats:1,reason:'no_waitlist'}],
+['m',5,'BOOKING_CONFIRMED','h','sent','12-11 19:00'],['m',4,'WAITLIST_JOINED','h','sent','12-11 19:00',{position:2}],
+['m',19,'WAITLIST_JOINED','f','sent','12-11 22:00',{position:5}],['m',8,'BOOKING_CONFIRMED','k','sent','12-12 09:05'],
+['m',17,'WAITLIST_JOINED','l','sent','12-12 13:00',{position:1}],['m',6,'SEAT_OFFER','f','sent','12-12 14:30'],
+['m',6,'OFFER_EXPIRED','f','sent','12-12 15:00'],['m',9,'SEAT_OFFER','f','sent','12-12 15:00'],
+['m',9,'BOOKING_CONFIRMED','f','sent','12-12 15:12'],['m',2,'WAITLIST_JOINED','l','sent','12-12 17:00',{position:1}],
+['a',0,'ADMIN_SEAT_OPEN','i','sent','12-12 19:10',{seats:3,reason:'no_waitlist'}],
+['m',14,'SEAT_OFFER','f','sent','12-12 19:15',{waitlist_id:'W14'}]
+];
+
+function seed(){
+  const s={role:'member',me:14,tab:{member:'classes',admin:'status'},now:T(12,12,19,20),modal:null,filter:'all',open:{f:true},cal:{y:2026,m:12,sel:null},
+    settings:{offer_window_min:30,offer_cutoff_min:60,late_cancel_hours:3,late_cancel_points:1,noshow_points:2,block_threshold:3,block_days:7,waitlist_max:5},
+    members:[],classes:[],bookings:[],wl:[],pen:[],notes:[],seen:{},seq:1};
+  for(let i=1;i<=20;i++)s.members.push({no:i,name:'가상회원'+pad(i),kakao:![14,16].includes(i),points:0,blockedUntil:null});
+  const M=n=>s.members[n-1];
+  M(7).points=3;M(7).blockedUntil=T(12,18,18,30);M(11).points=1;M(15).points=2;M(18).points=1;
+  [['f','주말 필라테스','가상코치B',T(12,13,10,0),5],['g','모닝 요가','가상코치A',T(12,14,7,0),8],
+   ['l','필라테스 리포머','가상코치B',T(12,15,19,0),3],['m','크로스핏 WOD','가상코치C',T(12,16,20,30),6],
+   ['h','필라테스 리포머','가상코치B',T(12,18,19,0),4],['k','주말 스피닝','가상코치D',T(12,20,10,0),6],
+   ['i','야간 스피닝','가상코치D',T(12,12,21,0),4]
+  ].forEach(([id,name,coach,start,cap])=>s.classes.push({id,name,coach,start,cap}));
+  const B={f:[12,5,1,9],h:[4,20,11,5],l:[10,8,4],g:[17,13],i:[4],k:[8]};
+  let bi=1;
+  Object.entries(B).forEach(([c,l])=>l.forEach(n=>s.bookings.push({id:'b'+bi++,cid:c,mno:n,status:'booked',at:T(12,10,12,0),cancelledAt:null})));
+  s.bookings.push({id:'b'+bi++,cid:'f',mno:20,status:'cancelled',at:T(12,10,10,0),cancelledAt:P('12-12 19:15')});
+  s.bookings.push({id:'b'+bi++,cid:'f',mno:2,status:'cancelled',at:T(12,8,10,0),cancelledAt:P('12-12 14:30')});
+  s.bookings.push({id:'b'+bi++,cid:'i',mno:18,status:'late_cancelled',at:T(12,10,21,0),cancelledAt:P('12-12 19:10')});
+  const W=(id,cid,mno,status,created,off,exp,closed)=>s.wl.push({id,cid,mno,status,created:P(created),offeredAt:off?P(off):null,expires:exp?P(exp):null,closedAt:closed?P(closed):null});
+  W('W6','f',6,'expired','12-11 02:00','12-12 14:30','12-12 15:00','12-12 15:00');
+  W('W9','f',9,'accepted','12-11 05:00','12-12 15:00','12-12 15:30','12-12 15:12');
+  W('W14','f',14,'offered','12-11 14:00','12-12 19:15','12-12 19:45',null);
+  W('W16','f',16,'waiting','12-11 16:00');
+  W('W19','f',19,'waiting','12-11 22:00');
+  W('W17','l',17,'waiting','12-12 13:00');
+  W('W2','l',2,'waiting','12-12 17:00');
+  W('W10','h',10,'declined','12-10 20:00','12-11 09:00','12-11 09:30','12-11 09:20');
+  W('W4','h',4,'accepted','12-10 21:00','12-11 09:20','12-11 09:50','12-11 09:41');
+  W('W13','h',13,'waiting','12-11 18:00');
+  [['03','no_show',2,'11-24 08:00'],['20','late_cancel',1,'11-28 18:10'],['20','admin_reset',-1,'11-30 11:00'],
+   ['03','late_cancel',1,'12-01 17:20'],['11','late_cancel',1,'12-03 11:10'],['07','no_show',2,'12-10 20:10'],
+   ['07','late_cancel',1,'12-11 18:30'],['15','no_show',2,'12-11 21:30'],['18','late_cancel',1,'12-12 19:10']
+  ].forEach(([n,r,p,at])=>s.pen.push({id:s.pen.length+1,mno:+n,reason:r,points:p,at:P(at)}));
+  NOTE_ROWS.forEach(r=>{
+    const [rc,no,code,k,st,at,x]=r;
+    const [class_name,coach,class_time]=k?KC[k]:['','',''];
+    const v={name:no?M(no).name:'',class_name,coach,class_time};
+    if(code==='SEAT_OFFER'){v.window_min=30;v.waitlist_id='seed';}
+    if(code==='BOOKING_CONFIRMED')v.late_hours=3;
+    if(code==='BOOKING_BLOCKED'||code==='ADMIN_MEMBER_BLOCKED'){v.points=3;v.days=7;}
+    if(x)Object.assign(v,x);
+    s.notes.push({id:s.notes.length+1,recip:rc==='m'?'member':'admin',mno:no,code,v,status:st,at:P(at),
+      error:st==='failed'?'카카오톡 미사용 번호 (문자 대체 필요)':'',ch:'alimtalk'});
+  });
+  for(let i=1;i<=20;i++)s.seen[i]=s.notes.length;
+  s.seen[14]=s.notes.length-1;
+  return s;
+}
+let S=seed();
+
+/* ===== 도메인 로직 ===== */
+const cls=id=>S.classes.find(c=>c.id===id);
+const mem=no=>S.members.find(m=>m.no===no);
+const isBlocked=m=>!!(m.blockedUntil&&m.blockedUntil>S.now);
+const bookedOf=cid=>S.bookings.filter(b=>b.cid===cid&&b.status==='booked');
+const activeWl=cid=>S.wl.filter(w=>w.cid===cid&&(w.status==='waiting'||w.status==='offered')).sort((a,b)=>a.created-b.created);
+const heldOf=cid=>S.wl.filter(w=>w.cid===cid&&w.status==='offered').length;
+const freeSeats=cid=>cls(cid).cap-bookedOf(cid).length-heldOf(cid);
+const cv=(cid,mno)=>{const c=cls(cid);return{name:mno?mem(mno).name:'',class_name:c.name,coach:c.coach,class_time:fmt(c.start)};};
+
+function notify(recip,mno,code,v){
+  const m=mno?mem(mno):null;
+  const fail=recip==='member'&&m&&!m.kakao;
+  S.notes.push({id:S.notes.length+1,recip,mno:mno||0,code,v,status:fail?'failed':'sent',at:S.now,
+    error:fail?'카카오톡 미사용 번호 (문자 대체 필요)':'',ch:'alimtalk'});
+}
+function addPenalty(mno,reason,pts,bid){
+  const m=mem(mno);
+  S.pen.push({id:S.pen.length+1,mno,reason,points:pts,at:S.now,bid:bid||null});
+  m.points=Math.max(0,m.points+pts);
+  if(reason!=='admin_reset'&&m.points>=S.settings.block_threshold&&!isBlocked(m)){
+    m.blockedUntil=S.now+S.settings.block_days*86400000;
+    const v={name:m.name,points:m.points,days:S.settings.block_days};
+    notify('member',mno,'BOOKING_BLOCKED',v);
+    notify('admin',mno,'ADMIN_MEMBER_BLOCKED',v);
+  }
+}
+function adminSeat(cid,reason){
+  notify('admin',0,'ADMIN_SEAT_OPEN',{...cv(cid,0),seats:Math.max(1,freeSeats(cid)),reason});
+}
+function offer(w){
+  w.status='offered';w.offeredAt=S.now;w.expires=S.now+S.settings.offer_window_min*60000;
+  notify('member',w.mno,'SEAT_OFFER',{...cv(w.cid,w.mno),window_min:S.settings.offer_window_min,waitlist_id:w.id});
+}
+function openSeat(cid){
+  const c=cls(cid);
+  if(c.start<=S.now||freeSeats(cid)<=0)return;
+  const mins=(c.start-S.now)/60000;
+  const q=activeWl(cid).filter(w=>w.status==='waiting');
+  if(q.length&&mins<S.settings.offer_cutoff_min){adminSeat(cid,'too_close');return;}
+  if(q.length){offer(q[0]);return;}
+  if(mins<=24*60)adminSeat(cid,'no_waitlist');
+}
+function book(no,cid){
+  const m=mem(no),c=cls(cid);
+  if(isBlocked(m))return{ok:false,msg:`예약 제한 중이에요. ${fmt(m.blockedUntil)} 이후에 예약할 수 있어요.`};
+  if(c.start<=S.now)return{ok:false,msg:'이미 시작된 수업이에요.'};
+  if(S.bookings.some(b=>b.cid===cid&&b.mno===no&&b.status==='booked'))return{ok:false,msg:'이미 예약한 수업이에요.'};
+  if(activeWl(cid).some(w=>w.mno===no))return{ok:false,msg:'이미 대기 중인 수업이에요.'};
+  if(freeSeats(cid)<=0)return{ok:false,msg:'방금 마감됐어요. 대기 신청을 해 보세요.'};
+  S.bookings.push({id:'b'+(S.bookings.length+1)+'_'+S.now,cid,mno:no,status:'booked',at:S.now,cancelledAt:null});
+  notify('member',no,'BOOKING_CONFIRMED',{...cv(cid,no),late_hours:S.settings.late_cancel_hours});
+  return{ok:true,msg:`${c.name} 예약이 확정됐어요.`};
+}
+function joinWl(no,cid){
+  const m=mem(no),c=cls(cid);
+  if(isBlocked(m))return{ok:false,msg:`예약 제한 중이에요. ${fmt(m.blockedUntil)} 이후에 신청할 수 있어요.`};
+  if(c.start<=S.now)return{ok:false,msg:'이미 시작된 수업이에요.'};
+  if(freeSeats(cid)>0)return{ok:false,msg:'자리가 있어요. 바로 예약해 주세요.'};
+  if(S.bookings.some(b=>b.cid===cid&&b.mno===no&&b.status==='booked'))return{ok:false,msg:'이미 예약한 수업이에요.'};
+  if(activeWl(cid).some(w=>w.mno===no))return{ok:false,msg:'이미 대기 중이에요.'};
+  if(activeWl(cid).length>=S.settings.waitlist_max)return{ok:false,msg:`대기 정원(${S.settings.waitlist_max}명)이 가득 찼어요.`};
+  const w={id:'W'+S.now+'_'+no,cid,mno:no,status:'waiting',created:S.now,offeredAt:null,expires:null,closedAt:null};
+  S.wl.push(w);
+  notify('member',no,'WAITLIST_JOINED',{...cv(cid,no),position:activeWl(cid).length});
+  return{ok:true,msg:`대기 ${activeWl(cid).length}순위로 신청했어요.`};
+}
+function leaveWl(wid){
+  const w=S.wl.find(x=>x.id===wid);
+  if(!w||(w.status!=='waiting'&&w.status!=='offered'))return{ok:false,msg:'이미 처리됐어요.'};
+  const wasOffered=w.status==='offered';
+  w.status='left';w.closedAt=S.now;
+  if(wasOffered)openSeat(w.cid);
+  return{ok:true,msg:'대기를 취소했어요.'};
+}
+function respond(wid,accept){
+  const w=S.wl.find(x=>x.id===wid);
+  if(!w||w.status!=='offered')return{ok:false,msg:'이미 처리된 제안이에요.'};
+  if(w.expires<=S.now)return{ok:false,msg:'확정 시간이 지났어요.'};
+  const m=mem(w.mno);
+  if(accept){
+    if(isBlocked(m))return{ok:false,msg:'예약 제한 중이라 확정할 수 없어요.'};
+    w.status='accepted';w.closedAt=S.now;
+    S.bookings.push({id:'b'+(S.bookings.length+1)+'_'+S.now,cid:w.cid,mno:w.mno,status:'booked',at:S.now,cancelledAt:null});
+    notify('member',w.mno,'BOOKING_CONFIRMED',{...cv(w.cid,w.mno),late_hours:S.settings.late_cancel_hours});
+    return{ok:true,msg:'예약이 확정됐어요.'};
+  }
+  w.status='declined';w.closedAt=S.now;
+  openSeat(w.cid);
+  return{ok:true,msg:'제안을 거절했어요. 다음 대기자에게 넘어가요.'};
+}
+function lateInfo(b){
+  const c=cls(b.cid);const hrs=(c.start-S.now)/3600000;
+  return hrs<S.settings.late_cancel_hours;
+}
+function cancelBooking(bid){
+  const b=S.bookings.find(x=>x.id===bid);
+  if(!b||b.status!=='booked')return{ok:false,msg:'이미 처리됐어요.'};
+  const late=lateInfo(b);
+  b.status=late?'late_cancelled':'cancelled';b.cancelledAt=S.now;
+  if(late)addPenalty(b.mno,'late_cancel',S.settings.late_cancel_points,b.id);
+  openSeat(b.cid);
+  return{ok:true,msg:late?`직전 취소로 벌점 ${S.settings.late_cancel_points}점이 부과됐어요.`:'예약을 취소했어요. 벌점은 없어요.'};
+}
+function markNoShow(bid){
+  const b=S.bookings.find(x=>x.id===bid);
+  if(!b||b.status!=='booked')return{ok:false,msg:'이미 처리됐어요.'};
+  b.status='no_show';
+  addPenalty(b.mno,'no_show',S.settings.noshow_points,b.id);
+  return{ok:true,msg:`${mem(b.mno).name} 노쇼 처리, 벌점 ${S.settings.noshow_points}점 부과`};
+}
+function resetPenalty(no){
+  const m=mem(no);
+  if(m.points>0||isBlocked(m))S.pen.push({id:S.pen.length+1,mno:no,reason:'admin_reset',points:-m.points,at:S.now,bid:null});
+  m.points=0;m.blockedUntil=null;
+  return{ok:true,msg:`${m.name} 벌점을 초기화했어요.`};
+}
+function advance(mins){
+  const target=S.now+mins*60000;let expired=0;
+  for(;;){
+    const ex=S.wl.filter(w=>w.status==='offered'&&w.expires<=target).sort((a,b)=>a.expires-b.expires)[0];
+    if(!ex)break;
+    S.now=Math.max(S.now,ex.expires);
+    ex.status='expired';ex.closedAt=ex.expires;expired++;
+    notify('member',ex.mno,'OFFER_EXPIRED',cv(ex.cid,ex.mno));
+    openSeat(ex.cid);
+  }
+  S.now=target;
+  S.members.forEach(m=>{if(m.blockedUntil&&m.blockedUntil<=S.now){m.blockedUntil=null;m.points=0;}});
+  return{ok:true,msg:expired?`시간이 지나 제안 ${expired}건이 만료되고 다음 순위로 넘어갔어요.`:`${fmt(S.now)}로 시계를 옮겼어요.`};
+}
+function raceTest(cid){
+  const c=cls(cid);const before=freeSeats(cid);
+  if(before<=0)return{ok:false,msg:'이미 마감된 수업이에요. 남은 자리가 1석인 수업에서 해 보세요.'};
+  const cand=S.members.filter(m=>!isBlocked(m)&&!S.bookings.some(b=>b.cid===cid&&b.mno===m.no&&b.status==='booked')&&!activeWl(cid).some(w=>w.mno===m.no));
+  if(cand.length<2)return{ok:false,msg:'테스트할 회원이 부족해요.'};
+  cand.sort(()=>Math.random()-.5);
+  const a=cand[0],b=cand[1];
+  const ra=book(a.no,cid),rb=book(b.no,cid);
+  const tag=r=>r.ok?'예약 성공':'마감으로 실패';
+  return{ok:true,msg:`두 명이 동시에 눌렀어요. 남은 자리 ${before}석 → ${a.name} ${tag(ra)}, ${b.name} ${tag(rb)}`,ms:6000};
+}
+function addClass(name,coach,startMs,cap){
+  const id='c'+(S.classes.length+1)+'_'+startMs;
+  S.classes.push({id,name,coach,start:startMs,cap});
+  return{ok:true,msg:`${name} 수업을 등록했어요. 정원 ${cap}명`};
+}
+
+/* ===== 알림 문구 ===== */
+const LABEL={WAITLIST_JOINED:'대기 신청 완료',SEAT_OFFER:'자리 제안',OFFER_EXPIRED:'대기 종료',BOOKING_CONFIRMED:'예약 확정',BOOKING_BLOCKED:'예약 제한 안내',ADMIN_MEMBER_BLOCKED:'회원 예약 제한',ADMIN_SEAT_OPEN:'직접 연락 필요'};
+function msgOf(n){
+  const v=n.v;const cl=`${v.class_name} · ${v.class_time}`;
+  switch(n.code){
+    case 'WAITLIST_JOINED':return{title:'대기 신청 완료',body:`${v.name}님, 대기 ${v.position}순위로 신청되었어요.\n${cl}\n담당 ${v.coach} 코치\n자리가 나면 이 채팅으로 바로 알려드릴게요.`};
+    case 'SEAT_OFFER':return{title:'자리가 났어요!',body:`${v.name}님, 기다리던 자리가 났어요.\n${cl}\n담당 ${v.coach} 코치\n${v.window_min}분 안에 확정해 주세요. 시간이 지나면 다음 대기자에게 넘어가요.`};
+    case 'OFFER_EXPIRED':return{title:'대기 종료',body:`${v.name}님, 확정 시간이 지나 이번 제안이 종료되었어요.\n${cl}\n다음에 자리가 나면 다시 대기를 걸어 주세요.`};
+    case 'BOOKING_CONFIRMED':return{title:'예약 확정',body:`${v.name}님, 예약이 확정되었어요.\n${cl}\n담당 ${v.coach} 코치\n수업 ${v.late_hours}시간 전까지는 벌점 없이 취소할 수 있어요.`};
+    case 'BOOKING_BLOCKED':return{title:'예약 제한 안내',body:`${v.name}님, 벌점이 ${v.points}점 쌓여 ${v.days}일간 예약이 제한돼요.\n제한이 끝나면 다시 예약할 수 있어요.`};
+    case 'ADMIN_MEMBER_BLOCKED':return{title:'회원 예약 제한',body:`${v.name} 회원이 벌점 ${v.points}점으로 ${v.days}일간 예약이 제한됐어요.`};
+    case 'ADMIN_SEAT_OPEN':{
+      const why=v.reason==='too_close'?`수업이 임박해 자동 제안을 건너뛰었어요. 대기자에게 직접 연락해 주세요.`:'대기자가 없어요. 직접 연락이 필요해요.';
+      return{title:'직접 연락 필요',body:`${cl} (${v.coach})\n빈자리 ${v.seats}석\n${why}`};}
+  }
+  return{title:n.code,body:''};
+}
+
+/* ===== 화면 ===== */
+const ICON={
+  cal:'<rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/>',
+  tix:'<path d="M5 3h14v18l-3-2-2 2-2-2-2 2-2-2-3 2z"/><path d="M9 8h6M9 12h4"/>',
+  chat:'<path d="M4 4h16a1 1 0 0 1 1 1v11a1 1 0 0 1-1 1h-8l-5 4v-4H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1z"/>',
+  grid:'<rect x="3" y="3" width="7" height="7" rx="2"/><rect x="14" y="3" width="7" height="7" rx="2"/><rect x="3" y="14" width="7" height="7" rx="2"/><rect x="14" y="14" width="7" height="7" rx="2"/>',
+  bell:'<path d="M6 16v-5a6 6 0 0 1 12 0v5l2 2H4z"/><path d="M10 21h4"/>',
+  shield:'<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/>',
+  gear:'<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>'
+};
+const ic=k=>`<svg viewBox="0 0 24 24" aria-hidden="true">${ICON[k]}</svg>`;
+const LOGO=`<svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3C8.8 3 3 8 3 14.2c0 3.9 2.3 7.3 5.8 9.3L7.6 28.6a.6.6 0 0 0 .9.6l5.4-3.6c.7.1 1.4.1 2.1.1 7.2 0 13-5 13-11.2S23.2 3 16 3z" fill="#fff"/><path d="M10.5 14.5l3.6 3.6 7.4-7.4" fill="none" stroke="#0E78BE" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+
+function header(){
+  const r=S.role;
+  const memberSel=r==='member'?`<label>회원 <select id="me" aria-label="회원 선택">${S.members.map(m=>`<option value="${m.no}" ${m.no===S.me?'selected':''}>${m.name}${isBlocked(m)?' (예약 제한)':''}${m.kakao?'':' (카톡 미사용)'}</option>`).join('')}</select></label>`
+    :`<span>원장님 화면</span>`;
+  return `<header class="top"><div class="brand">${LOGO}자리났어요</div>
+  <div class="seg" role="group" aria-label="화면 선택"><button data-act="role" data-v="member" aria-pressed="${r==='member'}">회원</button><button data-act="role" data-v="admin" aria-pressed="${r==='admin'}">관리자</button></div></header>
+  <div class="sub">${memberSel}<div class="clock"><span>데모 시각 <b>${fmt(S.now)}</b></span><button class="mini" data-act="adv" data-v="10">+10분</button><button class="mini" data-act="adv" data-v="30">+30분</button><button class="mini" data-act="adv" data-v="60">+1시간</button><button class="mini plain" data-act="resetdemo">처음으로</button></div></div>`;
+}
+
+function tabbar(){
+  const me=S.me;
+  const unseen=S.notes.filter(n=>n.recip==='member'&&n.mno===me&&n.status==='sent'&&n.id>(S.seen[me]||0)).length;
+  const tabs=S.role==='member'
+    ?[['classes','수업','cal'],['mine','내 예약','tix'],['chat','알림톡','chat']]
+    :[['status','현황','grid'],['log','알림','bell'],['pen','벌점','shield'],['rules','규칙','gear']];
+  return `<nav class="tabbar" role="tablist">${tabs.map(([k,l,i])=>`<button role="tab" data-act="tab" data-v="${k}" aria-selected="${S.tab[S.role]===k}">${ic(i)}${l}${S.role==='member'&&k==='chat'&&unseen?`<span class="badge">${unseen}</span>`:''}</button>`).join('')}</nav>`;
+}
+
+function seatsHtml(c){
+  const b=bookedOf(c.id).length,h=heldOf(c.id);let o='';
+  for(let i=0;i<c.cap;i++)o+=`<i class="seat ${i<b?'on':i<b+h?'hold':''}"></i>`;
+  return `<span class="seats" role="img" aria-label="정원 ${c.cap}명 중 예약 ${b}명">${o}</span>`;
+}
+function seatText(c){
+  const f=freeSeats(c.id);const h=heldOf(c.id);
+  return `${f>0?`잔여 ${f}석`:'마감'} / 정원 ${c.cap}${h?` · 제안 대기 ${h}석`:''}`;
+}
+const dateCol=c=>{const [d,t]=fmt(c.start).split(' ');return `<div class="when"><span>${d}</span><b>${t}</b></div>`;};
+
+const dk=ms=>{const d=new Date(ms);return d.getUTCFullYear()*10000+(d.getUTCMonth()+1)*100+d.getUTCDate();};
+const CI={
+  check:'<circle cx="6" cy="6" r="6" fill="#0E78BE"/><path d="M3.2 6.2l1.9 1.9 3.7-3.9" fill="none" stroke="#fff" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>',
+  wait:'<path d="M2.8 1h6.4M2.8 11h6.4M3.4 1v2.2L6 6 3.4 8.8V11M8.6 1v2.2L6 6l2.6 2.8V11" fill="none" stroke="#B77900" stroke-width="1.4" stroke-linecap="round" stroke-linejoin="round"/>',
+  bell:'<path d="M6 .9a3.1 3.1 0 0 0-3.1 3.1v2.7L1.8 8.2h8.4L9.1 6.7V4A3.1 3.1 0 0 0 6 .9zM4.7 9.9h2.6" fill="#D8393F" stroke="#D8393F" stroke-width="1" stroke-linecap="round" stroke-linejoin="round"/>',
+  ring:'<circle cx="6" cy="6" r="3.6" fill="none" stroke="#8796A3" stroke-width="1.5"/>',
+  open:'<circle cx="6" cy="6" r="5.2" fill="none" stroke="#0E78BE" stroke-width="1.4"/><path d="M6 3.4v5.2M3.4 6h5.2" stroke="#0E78BE" stroke-width="1.4" stroke-linecap="round"/>',
+  full:'<circle cx="6" cy="6" r="5.2" fill="none" stroke="#7A8896" stroke-width="1.4"/><path d="M4.2 4.2l3.6 3.6M7.8 4.2L4.2 7.8" stroke="#7A8896" stroke-width="1.4" stroke-linecap="round"/>'
+};
+CI.waitfull=CI.wait;
+const CN={check:'예약함',wait:'대기 중',bell:'자리 제안',ring:'수업 있음',open:'빈자리 있음',waitfull:'마감·대기자 있음',full:'마감'};
+const icoSvg=k=>`<svg class="ico" viewBox="0 0 12 12" aria-hidden="true">${CI[k]}</svg>`;
+function dotFor(c,admin){
+  if(admin){const f=freeSeats(c.id);return f>0?'open':activeWl(c.id).length?'waitfull':'full';}
+  const m=mem(S.me);
+  if(S.bookings.some(b=>b.cid===c.id&&b.mno===m.no&&b.status==='booked'))return 'check';
+  const w=activeWl(c.id).find(x=>x.mno===m.no);
+  if(w)return w.status==='offered'?'bell':'wait';
+  return 'ring';
+}
+function calHtml(admin){
+  const {y,m,sel}=S.cal;
+  const lead=new Date(Date.UTC(y,m-1,1)).getUTCDay(),days=new Date(Date.UTC(y,m,0)).getUTCDate(),todayK=dk(S.now);
+  let cells='';
+  for(let i=0;i<lead;i++)cells+='<span class="cd empty"></span>';
+  for(let d=1;d<=days;d++){
+    const k=y*10000+m*100+d;
+    const cl=S.classes.filter(c=>dk(c.start)===k&&c.start>S.now);
+    const ks=cl.map(c=>dotFor(c,admin));
+    const dots=ks.slice(0,3).map(icoSvg).join('')+(ks.length>3?`<span class="ico more">+${ks.length-3}</span>`:'');
+    const names=[...new Set(ks)].map(x=>CN[x]).join(', ');
+    cells+=`<button class="cd ${k===todayK?'today':''} ${k<todayK?'past':''}" data-act="calday" data-v="${k}" aria-pressed="${sel===k}" aria-label="${m}월 ${d}일, 수업 ${cl.length}개${names?' ('+names+')':''}"><span>${d}</span><div class="ics">${dots}</div></button>`;
+  }
+  const legend=admin
+    ?['open','waitfull','full'].map(k=>`<span>${icoSvg(k)}${CN[k]}</span>`).join('')
+    :['check','wait','bell','ring'].map(k=>`<span>${icoSvg(k)}${CN[k]}</span>`).join('');
+  return `<section class="card cal" aria-label="수업 달력"><div class="calhead"><button class="calnav" data-act="calnav" data-v="-1" aria-label="이전 달">‹</button><b>${y}년 ${m}월</b><button class="calnav" data-act="calnav" data-v="1" aria-label="다음 달">›</button></div>
+    <div class="calgrid">${['일','월','화','수','목','금','토'].map(w=>`<div class="cw">${w}</div>`).join('')}${cells}</div><div class="legend">${legend}</div></section>`;
+}
+function dayFilter(ups){
+  const sel=S.cal.sel;
+  return sel?ups.filter(c=>dk(c.start)===sel):ups;
+}
+function selBar(n,label){
+  const sel=S.cal.sel;
+  if(!sel)return `<h2>${label}<small>${n}개</small></h2>`;
+  const mo=Math.floor(sel/100)%100,d=sel%100;
+  return `<div class="selbar"><h2>${mo}월 ${d}일 ${label}<small>${n}개</small></h2><button class="btn sm" data-act="calclear">전체 보기</button></div>`;
+}
+
+function memberClasses(){
+  const m=mem(S.me);
+  const ups=S.classes.filter(c=>c.start>S.now).sort((a,b)=>a.start-b.start);
+  let h='';
+  if(isBlocked(m))h+=`<div class="banner">예약이 제한된 상태예요. ${fmt(m.blockedUntil)} 이후에 다시 예약할 수 있어요.</div>`;
+  h+=calHtml(false);
+  const shown=dayFilter(ups);
+  h+=selBar(shown.length,'수업');
+  if(!shown.length)h+=`<div class="card empty">이 날은 예정된 수업이 없어요.</div>`;
+  shown.forEach(c=>{
+    const mb=S.bookings.find(b=>b.cid===c.id&&b.mno===m.no&&b.status==='booked');
+    const mw=activeWl(c.id).find(w=>w.mno===m.no);
+    const q=activeWl(c.id);
+    let chip='',act='';
+    if(mb){chip='<span class="chip good">예약함</span>';act=`<button class="btn danger sm" data-act="askcancel" data-id="${mb.id}">예약 취소</button>`;}
+    else if(mw&&mw.status==='offered'){chip=`<span class="chip warn">자리 제안 · ${Math.max(0,Math.ceil((mw.expires-S.now)/60000))}분 남음</span>`;
+      act=`<button class="btn primary sm" data-act="accept" data-id="${mw.id}">예약 확정하기</button><button class="btn sm" data-act="decline" data-id="${mw.id}">거절</button>`;}
+    else if(mw){chip=`<span class="chip sky">대기 ${q.indexOf(mw)+1}순위</span>`;act=`<button class="btn sm" data-act="leavewl" data-id="${mw.id}">대기 취소</button>`;}
+    else if(freeSeats(c.id)>0)act=`<button class="btn primary" data-act="book" data-id="${c.id}" ${isBlocked(m)?'disabled':''}>예약하기</button>`;
+    else act=`<button class="btn" data-act="joinwl" data-id="${c.id}" ${isBlocked(m)||q.length>=S.settings.waitlist_max?'disabled':''}>${q.length>=S.settings.waitlist_max?'대기 마감':'대기 신청'}</button>`;
+    h+=`<article class="card cls">${dateCol(c)}<div>
+      <h3>${esc(c.name)}</h3>
+      <div class="meta">${esc(c.coach)} 코치</div>
+      <div class="meta" style="margin-top:4px">${seatsHtml(c)} ${seatText(c)}</div>
+      <div class="chips">${chip}${freeSeats(c.id)<=0&&!mb?`<span class="chip">대기 ${q.length}/${S.settings.waitlist_max}명</span>`:''}</div>
+      <div class="actions">${act}</div></div></article>`;
+  });
+  return h;
+}
+
+const BSTAT={booked:['예약','sky'],attended:['출석','good'],cancelled:['취소','gray'],late_cancelled:['직전 취소','bad'],no_show:['노쇼','bad']};
+const RSN={late_cancel:'직전 취소',no_show:'노쇼',admin_reset:'관리자 초기화'};
+function pipsHtml(m){
+  const th=S.settings.block_threshold;let o='';
+  for(let i=0;i<th;i++)o+=`<i class="pip ${i<m.points?(m.points>=th?'max':'on'):''}"></i>`;
+  return `<div class="pips" role="img" aria-label="벌점 ${m.points}점, 기준 ${th}점">${o}</div>`;
+}
+function memberMine(){
+  const m=mem(S.me),s=S.settings;
+  let h=`<div class="card"><div class="row between"><b>내 벌점</b><span class="chip ${isBlocked(m)?'bad':m.points?'warn':'good'}">${isBlocked(m)?'예약 제한 중':m.points?'주의':'양호'}</span></div>
+    ${pipsHtml(m)}<div class="row between note"><span>${m.points}점 / 제한 기준 ${s.block_threshold}점</span>${isBlocked(m)?`<span>${fmt(m.blockedUntil)}까지</span>`:''}</div>
+    <p class="note" style="margin:8px 0 0">수업 ${s.late_cancel_hours}시간 이내 취소 +${s.late_cancel_points}점 · 노쇼 +${s.noshow_points}점 · ${s.block_threshold}점이면 ${s.block_days}일간 예약 제한</p></div>`;
+  const mine=S.bookings.filter(b=>b.mno===m.no&&b.status==='booked'&&cls(b.cid).start>S.now).sort((a,b)=>cls(a.cid).start-cls(b.cid).start);
+  h+=`<h2>예정된 예약<small>${mine.length}건</small></h2>`;
+  if(!mine.length)h+=`<div class="card empty">예약한 수업이 없어요.</div>`;
+  mine.forEach(b=>{const c=cls(b.cid);const late=lateInfo(b);
+    h+=`<div class="card"><div class="row between"><div class="grow"><b>${esc(c.name)}</b><div class="note">${fmt(c.start)} · ${esc(c.coach)} 코치</div></div>
+      <button class="btn danger sm" data-act="askcancel" data-id="${b.id}">취소</button></div>
+      ${late?`<div class="chips"><span class="chip bad">지금 취소하면 벌점 +${s.late_cancel_points}</span></div>`:''}</div>`;});
+  const ws=S.wl.filter(w=>w.mno===m.no&&(w.status==='waiting'||w.status==='offered')&&cls(w.cid).start>S.now);
+  h+=`<h2>대기 중<small>${ws.length}건</small></h2>`;
+  if(!ws.length)h+=`<div class="card empty">대기 중인 수업이 없어요.</div>`;
+  ws.forEach(w=>{const c=cls(w.cid);const pos=activeWl(w.cid).indexOf(w)+1;
+    h+=`<div class="card"><div class="row between wrap"><div class="grow"><b>${esc(c.name)}</b><div class="note">${fmt(c.start)} · 대기 ${pos}순위</div></div>
+      ${w.status==='offered'?`<span class="chip warn">제안 ${Math.max(0,Math.ceil((w.expires-S.now)/60000))}분 남음</span>`:''}</div>
+      <div class="actions">${w.status==='offered'?`<button class="btn primary sm" data-act="accept" data-id="${w.id}">예약 확정하기</button><button class="btn sm" data-act="decline" data-id="${w.id}">거절</button>`:`<button class="btn sm" data-act="leavewl" data-id="${w.id}">대기 취소</button>`}</div></div>`;});
+  const past=S.bookings.filter(b=>b.mno===m.no&&b.status!=='booked').sort((a,b)=>(b.cancelledAt||b.at)-(a.cancelledAt||a.at));
+  const pen=S.pen.filter(p=>p.mno===m.no).sort((a,b)=>b.at-a.at);
+  h+=`<h2>지난 기록</h2><div class="card"><div class="list">`;
+  if(!past.length&&!pen.length)h+=`<div class="empty">기록이 없어요.</div>`;
+  past.forEach(b=>{const c=cls(b.cid);const [l,t]=BSTAT[b.status];h+=`<div class="li"><span class="chip ${t}">${l}</span><span class="grow">${esc(c.name)} · ${fmt(c.start)}</span></div>`;});
+  pen.forEach(p=>h+=`<div class="li"><span class="chip ${p.points<0?'good':'warn'}">${p.points>0?'+':''}${p.points}점</span><span class="grow">${RSN[p.reason]}</span><span class="note">${fmt(p.at)}</span></div>`);
+  h+=`</div></div>`;
+  return h;
+}
+
+function offerBlock(n){
+  const w=S.wl.find(x=>x.id===n.v.waitlist_id);
+  if(!w)return `<div class="in" style="padding-top:0"><div class="done">지난 제안이에요</div></div>`;
+  if(w.status==='offered'){
+    const left=Math.max(0,Math.ceil((w.expires-S.now)/60000));
+    return `<div class="in" style="padding-top:0"><div class="left">남은 시간 ${left}분 (${fmtHM(w.expires)}까지)</div></div>
+      <div class="btns"><button class="btn primary" data-act="accept" data-id="${w.id}">예약 확정하기</button><button class="btn" data-act="decline" data-id="${w.id}">거절하기</button></div>`;
+  }
+  const t={accepted:'예약을 확정했어요',declined:'거절했어요',expired:'시간이 지나 종료됐어요',left:'대기를 취소했어요'};
+  return `<div class="in" style="padding-top:0"><div class="done">${t[w.status]}</div></div>`;
+}
+function bubble(n){
+  const mm=msgOf(n);const sms=n.ch==='sms';
+  return `<div class="msg"><div class="av" aria-hidden="true">자</div><div class="mb"><div class="who2">자리났어요${sms?' · 문자':''}</div>
+    <div class="bub"><div class="tag ${sms?'sms':''}">${sms?'문자 메시지 (대체 발송)':'알림톡 도착'}</div><div class="in"><h4>${mm.title}</h4><p>${esc(mm.body)}</p></div>${n.code==='SEAT_OFFER'?offerBlock(n):''}</div>
+    <div class="time">${fmtHM(n.at)}</div></div></div>`;
+}
+function memberChat(){
+  const m=mem(S.me);S.seen[m.no]=S.notes.length;
+  const list=S.notes.filter(n=>n.recip==='member'&&n.mno===m.no&&n.status==='sent').sort((a,b)=>a.at-b.at||a.id-b.id);
+  let h=`<div class="day">${m.name}님의 카카오톡</div>`;
+  if(!list.length)h+=`<div class="day">아직 받은 알림이 없어요</div>`;
+  let last='';
+  list.forEach(n=>{const d=fmtD(n.at);if(d!==last){h+=`<div class="day">${d}</div>`;last=d;}h+=bubble(n);});
+  return h;
+}
+
+function adminStatus(){
+  const ups=S.classes.filter(c=>c.start>S.now).sort((a,b)=>a.start-b.start);
+  const free=ups.reduce((s,c)=>s+Math.max(0,freeSeats(c.id)),0);
+  const wlN=ups.reduce((s,c)=>s+activeWl(c.id).length,0);
+  const fail=S.notes.filter(n=>n.status==='failed').length;
+  let h=`<div class="tiles"><div class="tile"><b>${ups.length}</b><span>예정 수업</span></div><div class="tile"><b>${free}</b><span>빈자리</span></div><div class="tile"><b>${wlN}</b><span>대기 중</span></div><div class="tile ${fail?'alert':''}"><b>${fail}</b><span>발송 실패</span></div></div>
+    ${calHtml(true)}
+    <div class="row between"><h2>수업별 현황</h2><button class="btn primary sm" data-act="addclass">수업 등록</button></div>`;
+  const shown=dayFilter(ups);
+  if(S.cal.sel)h+=`<div class="selbar"><span class="note">${Math.floor(S.cal.sel/100)%100}월 ${S.cal.sel%100}일 수업만 보는 중 · ${shown.length}개</span><button class="btn sm" data-act="calclear">전체 보기</button></div>`;
+  if(!shown.length)h+=`<div class="card empty">이 날은 예정된 수업이 없어요.</div>`;
+  shown.forEach(c=>{
+    const bs=bookedOf(c.id),q=activeWl(c.id),open=!!S.open[c.id];
+    h+=`<article class="card"><div class="cls">${dateCol(c)}<div><h3>${esc(c.name)}</h3><div class="meta">${esc(c.coach)} 코치</div>
+      <div class="meta" style="margin-top:4px">${seatsHtml(c)} ${seatText(c)}</div>
+      <div class="chips"><span class="chip sky">예약 ${bs.length}명</span><span class="chip ${q.length?'warn':''}">대기 ${q.length}명</span></div></div></div>
+      <div class="actions"><button class="btn sm" data-act="toggle" data-id="${c.id}">${open?'명단 접기':'명단 보기'}</button><button class="btn sm" data-act="race" data-id="${c.id}">동시 예약 테스트</button></div>`;
+    if(open){
+      h+=`<div class="sec">예약자</div><div class="list">${bs.length?bs.map(b=>`<div class="li"><span class="grow">${mem(b.mno).name}</span><button class="btn sm danger" data-act="noshow" data-id="${b.id}">노쇼 처리</button></div>`).join(''):'<div class="li note">예약자가 없어요.</div>'}</div>
+      <div class="sec">대기자 (순서대로)</div><div class="list">${q.length?q.map((w,i)=>`<div class="li"><span class="chip sky">${i+1}</span><span class="grow">${mem(w.mno).name}${mem(w.mno).kakao?'':' <span class="chip bad">카톡 미사용</span>'}</span>${w.status==='offered'?`<span class="chip warn">제안 중 · ${Math.max(0,Math.ceil((w.expires-S.now)/60000))}분 남음</span>`:'<span class="chip">대기</span>'}</div>`).join(''):'<div class="li note">대기자가 없어요.</div>'}</div>`;
+    }
+    h+=`</article>`;
+  });
+  h+=`<p class="note">동시 예약 테스트는 같은 순간에 두 회원이 마지막 자리를 누르는 상황을 만들어요. 정원 1명 수업을 등록하면 바로 확인할 수 있어요.</p>`;
+  return h;
+}
+
+function adminLog(){
+  const f=S.filter;
+  let list=S.notes.slice();
+  if(f==='member')list=list.filter(n=>n.recip==='member');
+  if(f==='admin')list=list.filter(n=>n.recip==='admin');
+  if(f==='failed')list=list.filter(n=>n.status==='failed');
+  list.sort((a,b)=>b.at-a.at||b.id-a.id);
+  const sent=S.notes.filter(n=>n.status==='sent'&&n.ch==='alimtalk').length;
+  let h=`<div class="card"><div class="row between"><b>알림톡 발송 ${sent}건</b><span class="chip sky">약 ${(sent*13).toLocaleString()}원</span></div><div class="note">건당 13원 기준이에요. 실패 건은 문자로 대체 발송해요.</div></div>
+  <div class="filters" role="group" aria-label="알림 필터">${[['all','전체'],['member','회원'],['admin','관리자'],['failed','실패']].map(([k,l])=>`<button data-act="filter" data-v="${k}" aria-pressed="${f===k}">${l}</button>`).join('')}</div>`;
+  if(!list.length)h+=`<div class="card empty">해당하는 알림이 없어요.</div>`;
+  list.forEach(n=>{
+    const mm=msgOf(n);
+    const st=n.status==='failed'?'<span class="chip bad">실패</span>':n.ch==='sms'?'<span class="chip">문자 발송</span>':'<span class="chip good">발송</span>';
+    h+=`<div class="card"><div class="row between wrap"><div class="row wrap" style="gap:6px"><span class="chip ${n.recip==='admin'?'warn':'sky'}">${n.recip==='admin'?'관리자':'회원'}</span><b>${LABEL[n.code]}</b></div>${st}</div>
+      <div class="note" style="margin-top:4px">${fmt(n.at)}${n.v.name?` · ${esc(n.v.name)}`:''}</div>
+      <div style="margin-top:6px;font-size:14px;white-space:pre-line">${esc(mm.body.split('\n').slice(0,2).join('\n'))}</div>
+      ${n.status==='failed'?`<div class="note" style="color:var(--bad);margin-top:6px">${esc(n.error)}</div><div class="actions"><button class="btn primary sm" data-act="resend" data-id="${n.id}">문자로 대체 발송</button></div>`:''}</div>`;
+  });
+  return h;
+}
+
+function adminPen(){
+  const th=S.settings.block_threshold;
+  const ms=S.members.slice().sort((a,b)=>(isBlocked(b)-isBlocked(a))||b.points-a.points||a.no-b.no);
+  let h=`<h2>회원별 벌점<small>기준 ${th}점</small></h2><div class="card"><div class="list">`;
+  ms.forEach(m=>{h+=`<div class="li" style="align-items:flex-start"><div class="grow"><b>${m.name}</b>${isBlocked(m)?` <span class="chip bad">제한 ~${fmt(m.blockedUntil)}</span>`:''}${pipsHtml(m)}<span class="note">${m.points}점</span></div>
+    <button class="btn sm" data-act="resetpen" data-id="${m.no}" ${m.points||isBlocked(m)?'':'disabled'}>초기화</button></div>`;});
+  h+=`</div></div><h2>벌점 내역</h2><div class="card"><div class="list">`;
+  S.pen.slice().sort((a,b)=>b.at-a.at||b.id-a.id).forEach(p=>{h+=`<div class="li"><span class="chip ${p.points<0?'good':p.reason==='no_show'?'bad':'warn'}">${p.points>0?'+':''}${p.points}점</span><span class="grow">${mem(p.mno).name} · ${RSN[p.reason]}</span><span class="note">${fmt(p.at)}</span></div>`;});
+  return h+`</div></div>`;
+}
+
+const RULES=[['offer_window_min','제안 유지 시간(분)'],['offer_cutoff_min','자동 제안 중단(수업 몇 분 전)'],['late_cancel_hours','직전 취소 기준(시간)'],['late_cancel_points','직전 취소 벌점'],['noshow_points','노쇼 벌점'],['block_threshold','제한 기준 점수'],['block_days','제한 기간(일)'],['waitlist_max','대기 최대 인원']];
+function adminRules(){
+  return `<h2>운영 규칙</h2><div class="card">${'<div class="two">'+RULES.map(([k,l])=>`<div class="field"><label for="set_${k}">${l}</label><input id="set_${k}" type="number" min="0" inputmode="numeric" value="${S.settings[k]}"></div>`).join('')+'</div>'}
+    <button class="btn primary block" data-act="saveRules">규칙 저장</button></div><p class="note">바꾼 규칙은 이후의 예약, 취소, 제안부터 적용돼요.</p>`;
+}
+
+function modalHtml(){
+  const md=S.modal;if(!md)return '';
+  if(md.type==='cancel'){
+    const b=S.bookings.find(x=>x.id===md.id);const c=cls(b.cid);const late=lateInfo(b);
+    return `<div class="scrim" data-act="closemodal"><div class="sheet" role="dialog" aria-modal="true" aria-label="예약 취소" onclick="event.stopPropagation()"><h3>예약을 취소할까요?</h3>
+      <p style="margin:0">${esc(c.name)} · ${fmt(c.start)}</p>
+      <p class="${late?'banner':'banner info'}" style="margin:10px 0 0">${late?`수업 ${S.settings.late_cancel_hours}시간 이내라 벌점 ${S.settings.late_cancel_points}점이 부과돼요.`:'지금 취소하면 벌점이 없어요.'}</p>
+      <div class="actions"><button class="btn" data-act="closemodal">닫기</button><button class="btn ${late?'danger':'primary'}" data-act="docancel" data-id="${b.id}">예약 취소하기</button></div></div></div>`;
+  }
+  if(md.type==='addclass'){
+    return `<div class="scrim" data-act="closemodal"><div class="sheet" role="dialog" aria-modal="true" aria-label="수업 등록" onclick="event.stopPropagation()"><h3>수업 등록</h3>
+      <div class="field"><label for="ac_name">수업 이름</label><input id="ac_name" value="모닝 요가"></div>
+      <div class="field"><label for="ac_coach">코치</label><input id="ac_coach" value="가상코치A"></div>
+      <div class="two"><div class="field"><label for="ac_time">일시</label><input id="ac_time" type="datetime-local" value="2026-12-19T19:00"></div>
+      <div class="field"><label for="ac_cap">정원(명)</label><input id="ac_cap" type="number" min="1" value="1" inputmode="numeric"></div></div>
+      <div class="actions"><button class="btn" data-act="closemodal">닫기</button><button class="btn primary" data-act="saveclass">등록하기</button></div></div></div>`;
+  }
+  return '';
+}
+
+let lastKey='';
+function render(){
+  const old=document.getElementById('main');const sc=old?old.scrollTop:0;
+  const r=S.role,t=S.tab[r];
+  const body=r==='member'?(t==='classes'?memberClasses():t==='mine'?memberMine():memberChat()):(t==='status'?adminStatus():t==='log'?adminLog():t==='pen'?adminPen():adminRules());
+  const chat=r==='member'&&t==='chat';
+  const key=r+t+S.me;
+  document.getElementById('app').innerHTML=header()+`<main id="main" class="${chat?'chatmain':''}">${body}</main>`+tabbar()+modalHtml();
+  const m=document.getElementById('main');
+  if(chat)m.scrollTop=m.scrollHeight;else if(key===lastKey)m.scrollTop=sc;
+  lastKey=key;
+}
+let tt;
+function toast(msg,ok=true,ms=2800){
+  const el=document.getElementById('toast');el.textContent=msg;el.className='show'+(ok?'':' bad');
+  clearTimeout(tt);tt=setTimeout(()=>{el.className='';},ms);
+}
+function done(r){if(r&&r.msg)toast(r.msg,r.ok,r.ms);render();}
+
+/* ===== 이벤트 ===== */
+document.addEventListener('click',e=>{
+  const el=e.target.closest('[data-act]');if(!el||el.disabled)return;
+  const a=el.dataset.act,id=el.dataset.id,v=el.dataset.v;
+  switch(a){
+    case 'role':S.role=v;render();break;
+    case 'tab':S.tab[S.role]=v;render();break;
+    case 'calday':{const k=+v;S.cal.sel=S.cal.sel===k?null:k;render();break;}
+    case 'calnav':{let mo=S.cal.m+ +v,yy=S.cal.y;if(mo<1){mo=12;yy--;}if(mo>12){mo=1;yy++;}S.cal={y:yy,m:mo,sel:null};render();break;}
+    case 'calclear':S.cal.sel=null;render();break;
+    case 'adv':done(advance(+v));break;
+    case 'resetdemo':S=seed();lastKey='';toast('처음 데이터로 되돌렸어요.');render();break;
+    case 'book':done(book(S.me,id));break;
+    case 'joinwl':done(joinWl(S.me,id));break;
+    case 'leavewl':done(leaveWl(id));break;
+    case 'accept':done(respond(id,true));break;
+    case 'decline':done(respond(id,false));break;
+    case 'askcancel':S.modal={type:'cancel',id};render();break;
+    case 'docancel':S.modal=null;done(cancelBooking(id));break;
+    case 'closemodal':S.modal=null;render();break;
+    case 'toggle':S.open[id]=!S.open[id];render();break;
+    case 'race':done(raceTest(id));break;
+    case 'noshow':done(markNoShow(id));break;
+    case 'resetpen':done(resetPenalty(+id));break;
+    case 'filter':S.filter=v;render();break;
+    case 'resend':{const n=S.notes.find(x=>x.id===+id);n.status='sent';n.ch='sms';n.error='';done({ok:true,msg:'문자로 대체 발송했어요.'});break;}
+    case 'addclass':S.modal={type:'addclass'};render();break;
+    case 'saveclass':{
+      const name=document.getElementById('ac_name').value.trim(),coach=document.getElementById('ac_coach').value.trim();
+      const tv=document.getElementById('ac_time').value,cap=parseInt(document.getElementById('ac_cap').value,10);
+      if(!name||!coach||!tv||!(cap>=1)){toast('수업 이름, 코치, 일시, 정원을 모두 입력해 주세요.',false);break;}
+      const mm=tv.match(/(\d+)-(\d+)-(\d+)T(\d+):(\d+)/);const ms=Date.UTC(+mm[1],+mm[2]-1,+mm[3],+mm[4],+mm[5]);
+      if(ms<=S.now){toast('지금보다 이후 시각으로 정해 주세요.',false);break;}
+      S.modal=null;done(addClass(name,coach,ms,cap));break;}
+    case 'saveRules':{
+      const next={};
+      for(const [k,l] of RULES){const x=parseInt(document.getElementById('set_'+k).value,10);
+        if(!(x>=0)||((k==='offer_window_min'||k==='late_cancel_hours'||k==='block_threshold'||k==='block_days'||k==='waitlist_max')&&x<1)){toast(`${l} 값을 확인해 주세요.`,false);return;}
+        next[k]=x;}
+      S.settings=next;done({ok:true,msg:'규칙을 저장했어요.'});break;}
+  }
+});
+document.addEventListener('change',e=>{if(e.target.id==='me'){S.me=+e.target.value;render();}});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.modal){S.modal=null;render();}});
+render();
+</script>
+</body>
+</html>
